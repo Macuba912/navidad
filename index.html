@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pregunta Navideña</title>
+    <!-- Incluimos la librería SweetAlert2 para los popups bonitos -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body {
+            background-color: black;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Evita barras de desplazamiento */
+            position: relative;
+        }
+
+        /* Estilos para los árboles a los lados */
+        .arbol {
+            font-size: 150px; /* Tamaño del emoji */
+            color: #006400; /* Verde oscuro */
+            position: absolute;
+            top: 20%;
+        }
+
+        .arbol.izquierdo {
+            left: 8%;
+        }
+
+        .arbol.derecho {
+            right: 8%;
+        }
+
+        /* Contenedor central */
+        .contenedor-pregunta {
+            text-align: center;
+            z-index: 1; /* Asegura que esté por encima del fondo */
+        }
+
+        /* Estilo para ubicar la imagen sobre la pregunta */
+        .imagen-central {
+            max-width: 250px;     /* Ancho máximo adecuado */
+            max-height: 250px;    /* Alto máximo adecuado */
+            border-radius: 12px;  /* Bordes suaves redondeados */
+            margin-bottom: 15px;  /* Espacio entre la imagen y el texto */
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 30px;
+            margin-top: 0;
+        }
+
+        /* Estilos para los botones */
+        .botones {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-si {
+            background-color: #28a745; /* Verde */
+            color: white;
+        }
+
+        .btn-si:hover {
+            background-color: #218838;
+        }
+
+        .btn-no {
+            background-color: #dc3545; /* Rojo */
+            color: white;
+        }
+
+        .btn-no:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Los árboles a los lados -->
+    <div class="arbol izquierdo">🎄</div>
+    <div class="arbol derecho">🎄</div>
+
+    <!-- Contenedor central con la imagen, la pregunta y los botones -->
+    <div class="contenedor-pregunta">
+        <!-- Imagen ubicada arriba de la pregunta -->
+        <img src="navidad.jpeg" alt="Navidad" class="imagen-central">
+
+        <h1>¿Navidad es lesbiana?</h1>
+        
+        <div class="botones">
+            <button class="btn-si" onclick="mostrarSi()">Sí</button>
+            <button class="btn-no" onclick="mostrarNo()">No</button>
+        </div>
+    </div>
+
+    <script>
+        // Función para cuando se toca el botón "Sí"
+        function mostrarSi() {
+            Swal.fire({
+                title: 'Good boy',
+                icon: 'success',
+                confirmButtonText: '¡Genial!'
+            });
+        }
+
+        // Función para cuando se toca el botón "No"
+        function mostrarNo() {
+            Swal.fire({
+                title: 'Responde de nuevo',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Sí',
+                cancelButtonText: 'Sí'
+            }).then((result) => {
+                if (result.isConfirmed || result.dismiss === Swal.DismissReason.cancel) {
+                    Swal.fire(
+                        'Bien',
+                        '',
+                        'success'
+                    );
+                }
+            });
+        }
+    </script>
+</body>
+</html>
