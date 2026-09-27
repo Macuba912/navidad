@@ -2,151 +2,1119 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pregunta Navideña</title>
-    <!-- Incluimos la librería SweetAlert2 para los popups bonitos -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sin conexión a Internet - Juego del Esqueleto</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        /* Custom styles for classic Chrome offline interface */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@400;500;700&display=swap');
+
         body {
-            background-color: black;
-            color: white;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden; /* Evita barras de desplazamiento */
-            position: relative;
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
         }
 
-        /* Estilos para los árboles a los lados */
-        .arbol {
-            font-size: 150px; /* Tamaño del emoji */
-            color: #006400; /* Verde oscuro */
-            position: absolute;
-            top: 20%;
+        .retro-font {
+            font-family: 'Press Start 2P', monospace;
         }
 
-        .arbol.izquierdo {
-            left: 8%;
+        /* Prevent scrolling on touch drag */
+        canvas {
+            touch-action: none;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
         }
 
-        .arbol.derecho {
-            right: 8%;
+        /* Smooth fade transitions for dark/day mode */
+        .theme-transition {
+            transition: background-color 0.8s ease, color 0.8s ease, border-color 0.8s ease;
         }
 
-        /* Contenedor central */
-        .contenedor-pregunta {
-            text-align: center;
-            z-index: 1; /* Asegura que esté por encima del fondo */
+        /* Custom pulse animation for touch hint */
+        @keyframes tapPulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.08); opacity: 1; }
         }
 
-        /* Estilo para ubicar la imagen sobre la pregunta */
-        .imagen-central {
-            max-width: 250px;     /* Ancho máximo adecuado */
-            max-height: 250px;    /* Alto máximo adecuado */
-            border-radius: 12px;  /* Bordes suaves redondeados */
-            margin-bottom: 15px;  /* Espacio entre la imagen y el texto */
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-        }
-
-        h1 {
-            font-size: 2.8em;
-            margin-bottom: 30px;
-            margin-top: 0;
-        }
-
-        /* Estilos para los botones */
-        .botones {
-            display: flex;
-            gap: 20px;
-            justify-content: center;
-        }
-
-        button {
-            padding: 15px 30px;
-            font-size: 1.2em;
-            cursor: pointer;
-            border: none;
-            border-radius: 8px;
-            transition: background-color 0.3s ease, transform 0.1s ease;
-        }
-
-        button:active {
-            transform: scale(0.95);
-        }
-
-        .btn-si {
-            background-color: #28a745; /* Verde */
-            color: white;
-        }
-
-        .btn-si:hover {
-            background-color: #218838;
-        }
-
-        .btn-no {
-            background-color: #dc3545; /* Rojo */
-            color: white;
-        }
-
-        .btn-no:hover {
-            background-color: #c82333;
+        .tap-pulse {
+            animation: tapPulse 1.5s infinite;
         }
     </style>
 </head>
-<body>
+<body class="bg-[#f7f7f7] text-[#5f6368] min-h-screen flex flex-col justify-between p-4 md:p-8 theme-transition select-none overflow-x-hidden" id="bg-container">
 
-    <!-- Los árboles a los lados -->
-    <div class="arbol izquierdo">🎄</div>
-    <div class="arbol derecho">🎄</div>
-
-    <!-- Contenedor central con la imagen, la pregunta y los botones -->
-    <div class="contenedor-pregunta">
-        <!-- Imagen ubicada arriba de la pregunta -->
-        <img src="navidad.jpeg" alt="Navidad" class="imagen-central">
-
-        <h1>¿Navidad es lesbiana?</h1>
-        
-        <div class="botones">
-            <button class="btn-si" onclick="mostrarSi()">Sí</button>
-            <button class="btn-no" onclick="mostrarNo()">No</button>
+    <!-- Top Bar Navigation / Header simulated -->
+    <header class="max-w-4xl mx-auto w-full flex justify-between items-center py-2 border-b border-gray-200 mb-6 theme-transition" id="header-bar">
+        <div class="flex items-center space-x-2 text-sm text-gray-500">
+            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m-12.728 0a9 9 0 010-12.728m12.728 0L5.636 18.364"></path>
+            </svg>
+            <span class="font-medium hidden sm:inline">chrome://dino</span>
         </div>
-    </div>
+        <div class="flex items-center space-x-3">
+            <button id="sound-btn" class="p-2 rounded-full hover:bg-gray-200/60 transition text-gray-600 focus:outline-none" title="Activar/Desactivar Sonido">
+                <svg id="sound-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+                <svg id="sound-off-icon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-4xl mx-auto w-full flex-grow flex flex-col justify-start items-start">
+
+        <!-- Offline Message Display -->
+        <div id="offline-message" class="mb-6 w-full">
+            <h1 class="text-2xl sm:text-3xl font-bold text-[#202124] mb-3 theme-transition" id="main-title">
+                Sin conexión a Internet - Esqueleto Corredor
+            </h1>
+            <p class="text-sm sm:text-base text-[#5f6368] mb-2 theme-transition" id="sub-title">
+                Prueba a:
+            </p>
+            <ul class="list-disc list-inside text-sm sm:text-base text-[#5f6368] space-y-1 mb-4 theme-transition" id="hints-list">
+                <li>Comprobar los cables de red, el módem y el router</li>
+                <li>Volver a conectarte a la red Wi-Fi</li>
+            </ul>
+            <p class="text-xs text-gray-400 uppercase tracking-wide font-mono mt-2">ERR_INTERNET_DISCONNECTED</p>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="relative w-full bg-transparent overflow-hidden rounded-lg my-2 cursor-pointer flex flex-col items-center" id="game-container">
+            
+            <!-- Canvas Object -->
+            <canvas id="gameCanvas" width="800" height="200" class="w-full max-w-full block bg-transparent"></canvas>
+
+            <!-- Overlay Start Hint for Mobile / Desktop -->
+            <div id="start-overlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/5 rounded-lg tap-pulse transition-opacity duration-300 z-10">
+                <button id="start-btn-overlay" class="bg-white/90 dark:bg-gray-800/90 px-5 py-3 rounded-full shadow-lg flex items-center space-x-3 text-sm font-medium text-gray-700 dark:text-gray-200 cursor-pointer hover:scale-105 active:scale-95 transition-transform border border-gray-200/50">
+                    <svg class="w-5 h-5 text-gray-500 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                    </svg>
+                    <span>¡Toca o haz clic para saltar y empezar!</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Touch Controls Bar for Mobile Playability -->
+        <div class="w-full mt-4 flex justify-between items-center sm:hidden px-2">
+            <button id="mobile-duck-btn" class="bg-gray-200 active:bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold text-sm shadow flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+                <span>Agacharse</span>
+            </button>
+            <button id="mobile-jump-btn" class="bg-gray-800 active:bg-gray-900 text-white px-8 py-3 rounded-lg font-semibold text-sm shadow flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+                <span>Saltar</span>
+            </button>
+        </div>
+
+        <!-- Instructions Footer -->
+        <div class="mt-8 text-xs text-gray-400 w-full flex flex-wrap justify-between items-center gap-2 border-t border-gray-200/60 pt-4">
+            <div>
+                <span class="font-semibold">Controles:</span> Espacio / Flecha Arriba / Clic / Toque = Saltar | Flecha Abajo = Agacharse
+            </div>
+            <div>
+                <span id="speed-indicator">Velocidad: 1.0x</span>
+            </div>
+        </div>
+    </main>
 
     <script>
-        // Función para cuando se toca el botón "Sí"
-        function mostrarSi() {
-            Swal.fire({
-                title: 'Good boy',
-                icon: 'success',
-                confirmButtonText: '¡Genial!'
+        // Synthesized audio without any external assets
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+            }
+
+            playJump() {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.12);
+                    
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.12);
+                } catch(e){}
+            }
+
+            playScore() {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    
+                    osc.frequency.setValueAtTime(587.33, now); // D5
+                    osc.frequency.setValueAtTime(880, now + 0.08); // A5
+                    
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(now + 0.25);
+                } catch(e){}
+            }
+
+            playHit() {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(40, now + 0.2);
+                    
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(now + 0.2);
+                } catch(e){}
+            }
+
+            playWin() {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                    notes.forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.1);
+                        gain.gain.setValueAtTime(0.15, now + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.1);
+                        osc.stop(now + i * 0.1 + 0.3);
+                    });
+                } catch(e){}
+            }
+        }
+
+        const sound = new SoundFX();
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startOverlay = document.getElementById('start-overlay');
+        const bgContainer = document.getElementById('bg-container');
+        const mainTitle = document.getElementById('main-title');
+        const subTitle = document.getElementById('sub-title');
+        const hintsList = document.getElementById('hints-list');
+        const headerBar = document.getElementById('header-bar');
+        const soundBtn = document.getElementById('sound-btn');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+        const speedIndicator = document.getElementById('speed-indicator');
+
+        // Game Configuration & State Variables
+        const groundY = 160;
+        const initialSpeed = 6;
+        const maxSpeed = 13;
+        let gameSpeed = initialSpeed;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('dino_hi_score')) || 0;
+        let distanceAcc = 0;
+        let isGameOver = false;
+        let isRunning = false;
+        let isNight = false;
+        let heartSpawned = false;
+        let isSpecialEnded = false;
+        let endingAnimId = null;
+
+        // Dino / Skeleton Object
+        const dino = {
+            x: 50,
+            y: groundY - 47,
+            width: 44,
+            height: 47,
+            vy: 0,
+            gravity: 0.6,
+            jumpForce: -11.5,
+            isJumping: false,
+            isDucking: false,
+            legFrame: 0,
+            animTimer: 0,
+            
+            reset() {
+                this.y = groundY - 47;
+                this.height = 47;
+                this.width = 44;
+                this.vy = 0;
+                this.isJumping = false;
+                this.isDucking = false;
+            },
+
+            jump() {
+                if (!this.isJumping) {
+                    this.vy = this.jumpForce;
+                    this.isJumping = true;
+                    sound.playJump();
+                }
+            },
+
+            duck(ducking) {
+                if (this.isJumping) return;
+                if (ducking && !this.isDucking) {
+                    this.isDucking = true;
+                    this.height = 26;
+                    this.y = groundY - 26;
+                    this.width = 55;
+                } else if (!ducking && this.isDucking) {
+                    this.isDucking = false;
+                    this.height = 47;
+                    this.y = groundY - 47;
+                    this.width = 44;
+                }
+            },
+
+            update() {
+                if (this.isJumping) {
+                    this.y += this.vy;
+                    this.vy += this.gravity;
+
+                    // Landing check
+                    const currentGround = this.isDucking ? (groundY - 26) : (groundY - 47);
+                    if (this.y >= currentGround) {
+                        this.y = currentGround;
+                        this.vy = 0;
+                        this.isJumping = false;
+                    }
+                }
+
+                // Animation timer
+                this.animTimer++;
+                if (this.animTimer % 6 === 0) {
+                    this.legFrame = (this.legFrame + 1) % 2;
+                }
+            },
+
+            draw(context, color) {
+                context.fillStyle = color;
+
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+                const eyeBgColor = isNight ? '#202124' : '#f7f7f7';
+
+                if (this.isDucking) {
+                    // --- DUCKING SKELETON ---
+                    // Lower Skull
+                    context.fillRect(x + 30, y + 2, 18, 12); // Skull
+                    context.fillStyle = eyeBgColor;
+                    context.fillRect(x + 40, y + 5, 4, 4); // Eye socket
+                    context.fillRect(x + 44, y + 9, 2, 2); // Nose hole
+                    context.fillStyle = color;
+                    context.fillRect(x + 34, y + 11, 12, 3); // Teeth line
+
+                    // Horizontal Spine & Ribs
+                    context.fillRect(x + 8, y + 10, 24, 3); // Spine
+                    context.fillRect(x + 12, y + 6, 3, 10); // Rib 1
+                    context.fillRect(x + 18, y + 6, 3, 10); // Rib 2
+                    context.fillRect(x + 24, y + 6, 3, 10); // Rib 3
+
+                    // Arm outstretched forward
+                    context.fillRect(x + 26, y + 13, 12, 2);
+
+                    // Pelvis
+                    context.fillRect(x + 4, y + 9, 5, 5);
+
+                    // Legs (Crawling/Ducking Animation)
+                    if (this.legFrame === 0) {
+                        context.fillRect(x + 0, y + 14, 8, 3);
+                        context.fillRect(x + 0, y + 17, 3, 8);
+                        context.fillRect(x + 14, y + 14, 8, 3);
+                        context.fillRect(x + 19, y + 17, 3, 8);
+                    } else {
+                        context.fillRect(x + 2, y + 14, 3, 8);
+                        context.fillRect(x + 2, y + 22, 6, 3);
+                        context.fillRect(x + 12, y + 14, 8, 3);
+                        context.fillRect(x + 17, y + 17, 3, 8);
+                    }
+                } else {
+                    // --- STANDING / RUNNING SKELETON ---
+                    // Skull (Head)
+                    context.fillRect(x + 20, y + 0, 18, 14);
+                    
+                    // Eye Socket cutout
+                    context.fillStyle = eyeBgColor;
+                    context.fillRect(x + 28, y + 3, 5, 5);
+                    context.fillRect(x + 33, y + 8, 2, 2); // Nose hole
+
+                    // Teeth / Jaw
+                    context.fillStyle = color;
+                    context.fillRect(x + 24, y + 11, 12, 3);
+                    context.fillStyle = eyeBgColor;
+                    context.fillRect(x + 27, y + 12, 2, 2);
+                    context.fillRect(x + 31, y + 12, 2, 2);
+
+                    // Neck
+                    context.fillStyle = color;
+                    context.fillRect(x + 23, y + 14, 3, 2);
+
+                    // Spine & Ribcage
+                    context.fillRect(x + 23, y + 16, 3, 16); // Spine
+                    context.fillRect(x + 16, y + 17, 15, 2); // Top Rib
+                    context.fillRect(x + 17, y + 21, 13, 2); // Mid Rib
+                    context.fillRect(x + 19, y + 25, 9, 2);  // Bottom Rib
+
+                    // Arms (Bone Arms)
+                    context.fillRect(x + 26, y + 18, 8, 2); // Upper arm
+                    context.fillRect(x + 32, y + 20, 2, 7); // Forearm
+
+                    // Pelvis
+                    context.fillRect(x + 20, y + 31, 9, 4);
+
+                    // Legs & Feet (Bone legs with animated frame)
+                    if (this.isJumping) {
+                        // Jump Pose
+                        context.fillRect(x + 18, y + 35, 3, 8);
+                        context.fillRect(x + 26, y + 35, 3, 8);
+                        context.fillRect(x + 15, y + 43, 6, 2);
+                        context.fillRect(x + 26, y + 43, 6, 2);
+                    } else if (this.legFrame === 0) {
+                        // Stride 1: Left leg back, Right leg forward
+                        context.fillRect(x + 15, y + 35, 3, 10);
+                        context.fillRect(x + 12, y + 45, 6, 2);
+
+                        context.fillRect(x + 25, y + 35, 3, 10);
+                        context.fillRect(x + 25, y + 45, 6, 2);
+                    } else {
+                        // Stride 2: Right leg back, Left leg forward
+                        context.fillRect(x + 20, y + 35, 3, 10);
+                        context.fillRect(x + 18, y + 45, 6, 2);
+
+                        context.fillRect(x + 28, y + 35, 3, 10);
+                        context.fillRect(x + 28, y + 45, 6, 2);
+                    }
+                }
+            }
+        };
+
+        let obstacles = [];
+        let clouds = [];
+        let horizonDots = [];
+
+        const skyMessagesQueue = [
+            { triggerScore: 50, text: "se que la distancia es mucha" },
+            { triggerScore: 160, text: "pero trato que no la sientas" },
+            { triggerScore: 280, text: "amistosamente te quiero" },
+            { triggerScore: 400, text: "aun que a veces siento que mi corazón se detiene... aun te pertenece, aun susurra tu nombre con cada débil latido" }
+        ];
+        let activeSkyMessages = [];
+        let triggeredMessageIndices = new Set();
+
+        // Initialize horizon ground texture dots
+        for (let i = 0; i < 30; i++) {
+            horizonDots.push({
+                x: Math.random() * 800,
+                y: groundY + Math.random() * 15 + 2,
+                size: Math.random() > 0.5 ? 2 : 1
             });
         }
 
-        // Función para cuando se toca el botón "No"
-        function mostrarNo() {
-            Swal.fire({
-                title: 'Responde de nuevo',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#3085d6',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Sí',
-                cancelButtonText: 'Sí'
-            }).then((result) => {
-                if (result.isConfirmed || result.dismiss === Swal.DismissReason.cancel) {
-                    Swal.fire(
-                        'Bien',
-                        '',
-                        'success'
-                    );
+        class Cactus {
+            constructor(x, type) {
+                this.x = x;
+                this.type = type; // 0: Small single, 1: Small double, 2: Large single, 3: Large double
+                this.markedForDeletion = false;
+
+                if (type === 0) {
+                    this.width = 16;
+                    this.height = 35;
+                } else if (type === 1) {
+                    this.width = 34;
+                    this.height = 35;
+                } else if (type === 2) {
+                    this.width = 24;
+                    this.height = 50;
+                } else {
+                    this.width = 48;
+                    this.height = 50;
+                }
+
+                this.y = groundY - this.height;
+            }
+
+            update(speed) {
+                this.x -= speed;
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+            }
+
+            draw(context, color) {
+                context.fillStyle = color;
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+
+                if (this.type === 0 || this.type === 1) {
+                    // Small cactus logic
+                    const drawSingle = (offsetX) => {
+                        context.fillRect(offsetX + 5, y, 6, 35);
+                        context.fillRect(offsetX + 1, y + 10, 4, 12);
+                        context.fillRect(offsetX + 1, y + 20, 10, 4);
+                        context.fillRect(offsetX + 11, y + 14, 4, 10);
+                    };
+                    drawSingle(x);
+                    if (this.type === 1) drawSingle(x + 18);
+                } else {
+                    // Large cactus logic
+                    const drawLarge = (offsetX) => {
+                        context.fillRect(offsetX + 8, y, 8, 50);
+                        context.fillRect(offsetX + 2, y + 14, 6, 18);
+                        context.fillRect(offsetX + 2, y + 28, 16, 5);
+                        context.fillRect(offsetX + 16, y + 18, 6, 15);
+                    };
+                    drawLarge(x);
+                    if (this.type === 3) drawLarge(x + 24);
+                }
+            }
+        }
+
+        class Pterodactyl {
+            constructor(x) {
+                this.x = x;
+                this.width = 42;
+                this.height = 30;
+                this.markedForDeletion = false;
+                this.wingFrame = 0;
+                this.animTimer = 0;
+                
+                // Random height levels: high, mid, low
+                const levels = [groundY - 75, groundY - 50, groundY - 28];
+                this.y = levels[Math.floor(Math.random() * levels.length)];
+            }
+
+            update(speed) {
+                this.x -= speed * 1.05; // Slightly faster than ground
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+
+                this.animTimer++;
+                if (this.animTimer % 12 === 0) {
+                    this.wingFrame = (this.wingFrame + 1) % 2;
+                }
+            }
+
+            draw(context, color) {
+                context.fillStyle = color;
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+
+                // Body
+                context.fillRect(x + 12, y + 12, 18, 8);
+                context.fillRect(x + 0, y + 8, 12, 6); // Beak
+                context.fillRect(x + 30, y + 14, 8, 4); // Tail
+
+                // Wing frame animation
+                if (this.wingFrame === 0) {
+                    // Wings Up
+                    context.fillRect(x + 14, y + 0, 8, 12);
+                    context.fillRect(x + 18, y + 20, 6, 8);
+                } else {
+                    // Wings Down
+                    context.fillRect(x + 14, y + 20, 10, 10);
+                    context.fillRect(x + 18, y + 4, 6, 8);
+                }
+            }
+        }
+
+        class Cloud {
+            constructor() {
+                this.x = 800 + Math.random() * 100;
+                this.y = 20 + Math.random() * 50;
+                this.width = 46;
+                this.height = 14;
+                this.speed = 0.8 + Math.random() * 0.5;
+                this.markedForDeletion = false;
+            }
+
+            update() {
+                this.x -= this.speed;
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+            }
+
+            draw(context, color) {
+                context.fillStyle = color;
+                const x = Math.floor(this.x);
+                const y = Math.floor(this.y);
+
+                context.fillRect(x + 12, y, 22, 14);
+                context.fillRect(x + 4, y + 4, 38, 8);
+                context.fillRect(x, y + 6, 46, 4);
+            }
+        }
+
+        class HeartObstacle {
+            constructor(x) {
+                this.x = x;
+                this.width = 54;
+                this.height = 58;
+                this.y = groundY - 60;
+                this.isHeart = true;
+                this.markedForDeletion = false;
+                this.pulseTimer = 0;
+            }
+
+            update(speed) {
+                this.x -= speed;
+                if (this.x + this.width < 0) {
+                    this.markedForDeletion = true;
+                }
+                this.pulseTimer += 0.08;
+            }
+
+            draw(context) {
+                const x = Math.floor(this.x);
+                const floatOffset = Math.sin(this.pulseTimer) * 3;
+                const y = Math.floor(this.y + floatOffset);
+                const scale = 3;
+
+                // Detailed realistic pixel art layout (Aorta, ventricles, muscle shadows, and highlights)
+                const heartGrid = [
+                    "    ###   ###     ",
+                    "   #AAA# #BBB#    ",
+                    "   #AHA# #BDB#    ",
+                    "  ##A#A###B#B##   ",
+                    " #HHAAARRDDDDDR#  ",
+                    "#HHHRRRRRDDDDDD#  ",
+                    "#HHRRRRRRRDDDDDD# ",
+                    "#HHRRRRRRRRDDDDD# ",
+                    "#HHRRRRRRRRRDDDD# ",
+                    " #HHRRRRRRRRRDDD# ",
+                    " #HHRRRRRRRRRDDD# ",
+                    "  #HHRRRRRRRRDDD# ",
+                    "  #HHRRRRRRRDDD#  ",
+                    "   #HHRRRRRRDDD#  ",
+                    "    #HHRRRRDDD#   ",
+                    "     #HHRRRDD#    ",
+                    "      #HHRRD#     ",
+                    "       #HHR#      ",
+                    "        ##        "
+                ];
+
+                const colorMap = {
+                    '#': '#3f0708', // Dark outline
+                    'A': '#dc2626', // Aorta red
+                    'B': '#8f1d1d', // Atrium dark red
+                    'R': '#ef4444', // Heart muscle red
+                    'D': '#881337', // Deep shadow red
+                    'H': '#fca5a5', // Highlight
+                    'W': '#ffffff'  // Specular
+                };
+
+                for (let r = 0; r < heartGrid.length; r++) {
+                    const row = heartGrid[r];
+                    for (let c = 0; c < row.length; c++) {
+                        const char = row[c];
+                        if (char !== ' ' && colorMap[char]) {
+                            context.fillStyle = colorMap[char];
+                            context.fillRect(x + c * scale, y + r * scale, scale, scale);
+                        }
+                    }
+                }
+            }
+        }
+
+        let obstacleTimer = 0;
+        let nextObstacleInterval = 80;
+
+        function spawnObstacles() {
+            if (score >= 750 && !heartSpawned) {
+                // Clear path and spawn the Heart at ~770 points
+                if (score >= 770 && obstacles.length === 0) {
+                    heartSpawned = true;
+                    obstacles.push(new HeartObstacle(800));
+                }
+                return;
+            }
+            if (score >= 750) return; // Pause standard obstacle spawns near 777
+
+            obstacleTimer++;
+            if (obstacleTimer >= nextObstacleInterval) {
+                obstacleTimer = 0;
+                nextObstacleInterval = Math.floor(55 + Math.random() * 50 - (gameSpeed * 2));
+                if (nextObstacleInterval < 35) nextObstacleInterval = 35;
+
+                // Decide obstacle type: Cacti or Pterodactyl (Pterodactyl only after score 200)
+                if (score > 200 && Math.random() < 0.3) {
+                    obstacles.push(new Pterodactyl(800));
+                } else {
+                    const cactusType = Math.floor(Math.random() * 4);
+                    obstacles.push(new Cactus(800, cactusType));
+                }
+            }
+        }
+
+        function spawnClouds() {
+            if (clouds.length < 4 && Math.random() < 0.01) {
+                clouds.push(new Cloud());
+            }
+        }
+
+        // AABB Collision Detection with small padding margin for fairness
+        function checkCollision(rect1, rect2) {
+            const padding = 5;
+            return (
+                rect1.x + padding < rect2.x + rect2.width &&
+                rect1.x + rect1.width - padding > rect2.x &&
+                rect1.y + padding < rect2.y + rect2.height &&
+                rect1.y + rect1.height - padding > rect2.y
+            );
+        }
+
+        function formatScore(num) {
+            return String(Math.floor(num)).padStart(5, '0');
+        }
+
+        function updateTheme() {
+            // Day/Night toggle every 700 points
+            const cycle = Math.floor(score / 700);
+            const shouldBeNight = cycle % 2 === 1;
+
+            if (shouldBeNight !== isNight) {
+                isNight = shouldBeNight;
+                if (isNight) {
+                    bgContainer.classList.remove('bg-[#f7f7f7]', 'text-[#5f6368]');
+                    bgContainer.classList.add('bg-[#202124]', 'text-[#e8eaed]');
+                    mainTitle.classList.remove('text-[#202124]');
+                    mainTitle.classList.add('text-[#f1f3f4]');
+                    headerBar.classList.remove('border-gray-200');
+                    headerBar.classList.add('border-gray-700');
+                } else {
+                    bgContainer.classList.remove('bg-[#202124]', 'text-[#e8eaed]');
+                    bgContainer.classList.add('bg-[#f7f7f7]', 'text-[#5f6368]');
+                    mainTitle.classList.remove('text-[#f1f3f4]');
+                    mainTitle.classList.add('text-[#202124]');
+                    headerBar.classList.remove('border-gray-700');
+                    headerBar.classList.add('border-gray-200');
+                }
+            }
+        }
+
+        function startNewGame() {
+            sound.init();
+            if (endingAnimId) {
+                cancelAnimationFrame(endingAnimId);
+                endingAnimId = null;
+            }
+            score = 0;
+            gameSpeed = initialSpeed;
+            obstacles = [];
+            clouds = [];
+            activeSkyMessages = [];
+            triggeredMessageIndices.clear();
+            dino.reset();
+            isGameOver = false;
+            isRunning = true;
+            isNight = false;
+            heartSpawned = false;
+            isSpecialEnded = false;
+            
+            // Reset dark styles
+            bgContainer.className = "bg-[#f7f7f7] text-[#5f6368] min-h-screen flex flex-col justify-between p-4 md:p-8 theme-transition select-none overflow-x-hidden";
+            mainTitle.className = "text-2xl sm:text-3xl font-bold text-[#202124] mb-3 theme-transition";
+            headerBar.className = "max-w-4xl mx-auto w-full flex justify-between items-center py-2 border-b border-gray-200 mb-6 theme-transition";
+
+            // Ocultar completamente el botón al empezar a jugar
+            startOverlay.classList.add('hidden');
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function triggerSpecialEnding() {
+            isSpecialEnded = true;
+            isRunning = false;
+            sound.playWin();
+
+            // Set screen & container to white
+            bgContainer.className = "bg-white text-gray-800 min-h-screen flex flex-col justify-between p-4 md:p-8 theme-transition select-none overflow-x-hidden";
+            mainTitle.className = "text-2xl sm:text-3xl font-bold text-gray-900 mb-3 theme-transition";
+            headerBar.className = "max-w-4xl mx-auto w-full flex justify-between items-center py-2 border-b border-gray-100 mb-6 theme-transition";
+            
+            // Mostrar botón para poder reiniciar
+            startOverlay.classList.remove('hidden');
+
+            let pulseScale = 1;
+            let pulseGrowing = true;
+
+            function renderEnding() {
+                if (!isSpecialEnded) return;
+
+                // Clear canvas with clean white
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Pulsating Heart animation logic
+                if (pulseGrowing) {
+                    pulseScale += 0.006;
+                    if (pulseScale >= 1.15) pulseGrowing = false;
+                } else {
+                    pulseScale -= 0.006;
+                    if (pulseScale <= 0.92) pulseGrowing = true;
+                }
+
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2 - 25);
+                ctx.scale(pulseScale, pulseScale);
+
+                // Draw Big Animated Realistic Pixel Heart
+                const scale = 4;
+                const heartGrid = [
+                    "    ###   ###     ",
+                    "   #AAA# #BBB#    ",
+                    "   #AHA# #BDB#    ",
+                    "  ##A#A###B#B##   ",
+                    " #HHAAARRDDDDDR#  ",
+                    "#HHHRRRRRDDDDDD#  ",
+                    "#HHRRRRRRRDDDDDD# ",
+                    "#HHRRRRRRRRDDDDD# ",
+                    "#HHRRRRRRRRRDDDD# ",
+                    " #HHRRRRRRRRRDDD# ",
+                    " #HHRRRRRRRRRDDD# ",
+                    "  #HHRRRRRRRRDDD# ",
+                    "  #HHRRRRRRRDDD#  ",
+                    "   #HHRRRRRRDDD#  ",
+                    "    #HHRRRRDDD#   ",
+                    "     #HHRRRDD#    ",
+                    "      #HHRRD#     ",
+                    "       #HHR#      ",
+                    "        ##        "
+                ];
+
+                const colorMap = {
+                    '#': '#3f0708',
+                    'A': '#dc2626',
+                    'B': '#8f1d1d',
+                    'R': '#ef4444',
+                    'D': '#881337',
+                    'H': '#fca5a5',
+                    'W': '#ffffff'
+                };
+
+                const hx = -(18 * scale) / 2;
+                const hy = -(19 * scale) / 2;
+
+                for (let r = 0; r < heartGrid.length; r++) {
+                    const row = heartGrid[r];
+                    for (let c = 0; c < row.length; c++) {
+                        const char = row[c];
+                        if (char !== ' ' && colorMap[char]) {
+                            ctx.fillStyle = colorMap[char];
+                            ctx.fillRect(hx + c * scale, hy + r * scale, scale, scale);
+                        }
+                    }
+                }
+                ctx.restore();
+
+                // "Te quiero" Text
+                ctx.fillStyle = '#db2777';
+                ctx.font = 'bold 22px "Press Start 2P", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('Te quiero', canvas.width / 2, canvas.height / 2 + 55);
+
+                endingAnimId = requestAnimationFrame(renderEnding);
+            }
+
+            renderEnding();
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            isRunning = false;
+            sound.playHit();
+
+            if (score > highScore) {
+                highScore = Math.floor(score);
+                localStorage.setItem('dino_hi_score', highScore);
+            }
+
+            // Draw Game Over overlay on canvas
+            const mainColor = isNight ? '#f1f3f4' : '#5f6368';
+            ctx.fillStyle = mainColor;
+            ctx.font = '16px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('G A M E   O V E R', canvas.width / 2, canvas.height / 2 - 15);
+
+            // Draw Refresh Icon
+            ctx.fillRect(canvas.width / 2 - 12, canvas.height / 2 + 10, 24, 24);
+            ctx.fillStyle = isNight ? '#202124' : '#f7f7f7';
+            ctx.fillRect(canvas.width / 2 - 8, canvas.height / 2 + 14, 16, 16);
+
+            // Mostrar botón al terminar la partida
+            startOverlay.classList.remove('hidden');
+        }
+
+        let lastTime = 0;
+
+        function gameLoop(timestamp) {
+            if (!isRunning) return;
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const themeColor = isNight ? '#e8eaed' : '#5f6368';
+
+            // 1. Update & Draw Clouds
+            spawnClouds();
+            clouds.forEach(cloud => {
+                cloud.update();
+                cloud.draw(ctx, isNight ? '#4a4d51' : '#c4c4c4');
+            });
+            clouds = clouds.filter(c => !c.markedForDeletion);
+
+            // Update & Render Floating Sky Messages
+            skyMessagesQueue.forEach((msg, idx) => {
+                if (!triggeredMessageIndices.has(idx) && score >= msg.triggerScore) {
+                    triggeredMessageIndices.add(idx);
+                    activeSkyMessages.push({
+                        text: msg.text,
+                        x: canvas.width + 10,
+                        y: 45 + (idx % 2 === 0 ? 0 : 12),
+                        speed: 1.1,
+                        time: 0
+                    });
                 }
             });
+
+            activeSkyMessages.forEach(msg => {
+                msg.x -= msg.speed;
+                msg.time += 0.04;
+                const floatY = msg.y + Math.sin(msg.time) * 3;
+
+                ctx.save();
+                ctx.font = '9px "Press Start 2P", monospace';
+                
+                // Pixel text color (retropink glow)
+                const textColor = isNight ? '#f472b6' : '#db2777';
+                ctx.fillStyle = textColor;
+                ctx.textAlign = 'left';
+                
+                // Soft shadow outline for legibility
+                ctx.fillStyle = isNight ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.8)';
+                ctx.fillText(msg.text, Math.floor(msg.x) + 1, Math.floor(floatY) + 1);
+                
+                ctx.fillStyle = textColor;
+                ctx.fillText(msg.text, Math.floor(msg.x), Math.floor(floatY));
+                ctx.restore();
+            });
+
+            activeSkyMessages = activeSkyMessages.filter(msg => {
+                ctx.font = '9px "Press Start 2P", monospace';
+                const textWidth = ctx.measureText(msg.text).width;
+                return msg.x + textWidth > -40;
+            });
+
+            // 2. Draw Horizon Line
+            ctx.fillStyle = themeColor;
+            ctx.fillRect(0, groundY, canvas.width, 2);
+
+            // Draw Ground Dots Texture
+            horizonDots.forEach(dot => {
+                dot.x -= gameSpeed;
+                if (dot.x < 0) dot.x = canvas.width + Math.random() * 20;
+                ctx.fillRect(Math.floor(dot.x), Math.floor(dot.y), dot.size, dot.size);
+            });
+
+            // 3. Update & Draw Dino
+            dino.update();
+            dino.draw(ctx, themeColor);
+
+            // 4. Update & Draw Obstacles
+            spawnObstacles();
+            obstacles.forEach(obstacle => {
+                obstacle.update(gameSpeed);
+                obstacle.draw(ctx, themeColor);
+
+                // Collision Check
+                if (checkCollision(dino, obstacle)) {
+                    if (obstacle.isHeart) {
+                        triggerSpecialEnding();
+                    } else {
+                        triggerGameOver();
+                    }
+                }
+            });
+            obstacles = obstacles.filter(o => !o.markedForDeletion);
+
+            // 5. Update Score & Speed Progression
+            score += 0.15;
+            distanceAcc += 0.15;
+
+            if (gameSpeed < maxSpeed) {
+                gameSpeed += 0.001;
+            }
+
+            speedIndicator.innerText = `Velocidad: ${(gameSpeed / initialSpeed).toFixed(1)}x`;
+
+            // Score milestone audio feedback (every 100 points)
+            if (Math.floor(score) > 0 && Math.floor(score) % 100 === 0 && Math.floor(score - 0.15) % 100 !== 0) {
+                sound.playScore();
+            }
+
+            updateTheme();
+
+            // 6. Draw Retro Scoreboard
+            ctx.fillStyle = themeColor;
+            ctx.font = '12px "Press Start 2P", monospace';
+            ctx.textAlign = 'right';
+            
+            const scoreStr = `HI ${formatScore(highScore)}  ${formatScore(score)}`;
+            ctx.fillText(scoreStr, canvas.width - 10, 25);
+
+            if (isRunning) {
+                requestAnimationFrame(gameLoop);
+            }
         }
+
+        function handleActionStart(e) {
+            if (e) {
+                // Prevent scrolling on touch or spacebar
+                if (e.type === 'touchstart' || e.code === 'Space' || e.code === 'ArrowUp') {
+                    if (e.target.tagName !== 'BUTTON') {
+                        e.preventDefault();
+                    }
+                }
+            }
+
+            if (!isRunning) {
+                startNewGame();
+                dino.jump();
+            } else {
+                dino.jump();
+            }
+        }
+
+        // Keyboard Event Listeners
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                handleActionStart(e);
+            } else if (e.code === 'ArrowDown') {
+                if (isRunning) {
+                    e.preventDefault();
+                    dino.duck(true);
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowDown') {
+                dino.duck(false);
+            }
+        });
+
+        // Touch & Click Event Listeners on Canvas / Game Container
+        const gameContainer = document.getElementById('game-container');
+        const startBtnOverlay = document.getElementById('start-btn-overlay');
+
+        gameContainer.addEventListener('mousedown', (e) => {
+            if (e.button === 0) { // Left click
+                handleActionStart(e);
+            }
+        });
+
+        gameContainer.addEventListener('touchstart', (e) => {
+            handleActionStart(e);
+        }, { passive: false });
+
+        if (startBtnOverlay) {
+            startBtnOverlay.addEventListener('click', (e) => {
+                e.stopPropagation();
+                handleActionStart(e);
+            });
+            startBtnOverlay.addEventListener('touchstart', (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleActionStart(e);
+            }, { passive: false });
+        }
+
+        // Mobile On-Screen Buttons
+        const mobileJumpBtn = document.getElementById('mobile-jump-btn');
+        const mobileDuckBtn = document.getElementById('mobile-duck-btn');
+
+        mobileJumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            handleActionStart(e);
+        }, { passive: false });
+
+        mobileDuckBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (isRunning) dino.duck(true);
+        }, { passive: false });
+
+        mobileDuckBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            dino.duck(false);
+        });
+
+        soundBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.enabled = !sound.enabled;
+            if (sound.enabled) {
+                soundOnIcon.classList.remove('hidden');
+                soundOffIcon.classList.add('hidden');
+            } else {
+                soundOnIcon.classList.add('hidden');
+                soundOffIcon.classList.remove('hidden');
+            }
+        });
+
+        // Initial Canvas Idle Render
+        function drawIdleScreen() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#5f6368';
+            ctx.fillRect(0, groundY, canvas.width, 2);
+            dino.draw(ctx, '#5f6368');
+
+            ctx.font = '12px "Press Start 2P", monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText(`HI ${formatScore(highScore)}  00000`, canvas.width - 10, 25);
+
+            // Asegurar que el botón sea visible en el estado inicial
+            startOverlay.classList.remove('hidden');
+        }
+
+        window.onload = () => {
+            drawIdleScreen();
+        };
     </script>
 </body>
 </html>
